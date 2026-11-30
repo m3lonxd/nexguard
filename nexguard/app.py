@@ -116,6 +116,15 @@ def create_app(limiter: security.LoginLimiter | None = None, background: bool = 
     def client_ip(request: Request) -> str:
         return request.client.host if request.client else "unknown"
 
+    @app.get("/healthz", response_class=JSONResponse)
+    async def healthz():
+        try:
+            with db.session() as conn:
+                conn.execute("SELECT 1").fetchone()
+            return JSONResponse({"status": "ok", "version": __version__}, status_code=200)
+        except Exception:
+            return JSONResponse({"status": "error"}, status_code=503)
+
     @app.get("/login", response_class=HTMLResponse)
     async def login_page(request: Request):
         if logged_in(request):

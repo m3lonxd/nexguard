@@ -23,3 +23,33 @@ def test_security_headers_and_unauthenticated_redirect(env):
     root = client.get("/")
     assert root.status_code in (302, 303, 307)
     assert "/login" in root.headers["location"]
+
+
+def test_healthz_healthy_and_security_headers(env):
+    client, _ = env
+    res = client.get("/healthz")
+    assert res.status_code == 200
+    data = res.json()
+    assert data["status"] == "ok"
+    assert "version" in data
+    assert res.headers["Cache-Control"] == "no-store"
+    assert res.headers["X-Content-Type-Options"] == "nosniff"
+    assert res.headers["X-Frame-Options"] == "DENY"
+
+
+def test_healthz_db_failure(env, monkeypatch):
+    client, _ = env
+    from contextlib import contextmanager
+    from nexguard import db
+
+    @contextmanager
+    def broken_session():
+        raise RuntimeError("DB connection failure")
+        yield
+
+    monkeypatch.setattr(db, "session", broken_session)
+    res = client.get("/healthz")
+    assert res.status_code == 503
+    assert res.json() == {"status": "error"}
+    assert res.headers["Cache-Control"] == "no-store"
+
