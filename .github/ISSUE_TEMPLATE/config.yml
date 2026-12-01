@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Contributing & Star Requirement
+    url: https://github.com/m3lonxd/nexguard/blob/main/CONTRIBUTING.md
+    about: Contributors must star this repository before claiming issues or opening pull requests.
